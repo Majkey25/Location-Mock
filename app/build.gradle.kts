@@ -91,6 +91,7 @@ android {
     lint {
         abortOnError = true
         warningsAsErrors = true
+        lintConfig = rootProject.file("lint.xml")
     }
 }
 
