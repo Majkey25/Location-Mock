@@ -44,7 +44,7 @@ Coordinates stay in fixed-size local preferences. No location history is kept. T
 
 ## Build
 
-Requirements: JDK 17 and Android SDK 37.
+Requirements: JDK 17 and Android SDK Platform 37.1 (`platforms;android-37.1`).
 
 ```powershell
 .\gradlew.bat testDebugUnitTest lintDebug lintGithubRelease assembleDebug assembleGithubRelease bundleRelease --console=plain

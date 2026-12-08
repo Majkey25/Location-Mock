@@ -36,6 +36,9 @@ jobs:
         with:
           cache-provider: basic
 
+      - name: Install Android SDK Platform 37.1
+        run: sdkmanager "platforms;android-37.1"
+
       - name: Run quality gate
         run: ./gradlew testDebugUnitTest lintDebug lintGithubRelease assembleDebug assembleGithubRelease bundleRelease --console=plain
 
