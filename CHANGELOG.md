@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0-rc.5 - 2026-12-12
+
+- Refresh location permission guidance when you return from Settings.
+- Clear old address results when you edit the query and ignore late responses.
+- Show the installed version in About.
+
 ## 1.1.0-rc.3 - 2026-10-22
 
 - Retain the same VPN controller across screen recreation and verify tunnel shutdown before removing its configuration.

@@ -36,6 +36,7 @@
     <string name="starting_help">Starting. You can stop if this takes too long.</string>
     <string name="stopping_help">Finishing mock-location cleanup.</string>
     <string name="inactive_help">Select this app in Developer options before starting.</string>
+    <string name="location_permission_help">Tap Start to request approximate location. If no prompt appears, open the app’s settings and allow Location under Permissions.</string>
     <string name="ready_help">Ready to start.</string>
     <string name="pricing_note">Sites may also use your account, cookies, payment country, and mock-location detection. Different prices are not guaranteed.</string>
     <string name="setup_title">One-time setup</string>
@@ -47,7 +48,7 @@
     <string name="terms_and_notices">Terms and third-party notices</string>
     <string name="policy_link_error">Could not open the browser. Policies are at https://majkey25.github.io/Location-Mock/privacy.html</string>
     <string name="about_title">About Location Mock</string>
-    <string name="about_body">Version 1.1.0-rc.2\n\nFree and open source. Built for location testing and travel preview.</string>
+    <string name="about_body">Version %1$s\n\nFree to use for location testing and travel preview.</string>
     <string name="close">Close</string>
     <string name="error_select_mock_app">Select Location Mock as the mock location app first.</string>
     <string name="error_location_permission">Location permission is required while mock location is active.</string>

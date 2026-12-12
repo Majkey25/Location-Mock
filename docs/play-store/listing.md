@@ -34,7 +34,7 @@ Changing GPS or IP location does not guarantee different prices or availability.
 
 ## Release notes
 
-Address search with validated coordinates, city presets, persistent mock location, notification Stop action, and local-only storage.
+Setup instructions now reflect changes to location access when you return from Settings. Editing or clearing an address removes old results, even if a search is still running. About shows the installed version.
 
 ## Play Console declarations
 

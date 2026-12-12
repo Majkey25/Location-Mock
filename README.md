@@ -65,4 +65,4 @@ The original `v1.0.0` GitHub APK used the Play package ID. Uninstall that sidelo
 
 ## License
 
-Apache License 2.0. See [LICENSE](LICENSE).
+Official releases are free to use. See [LICENSE](LICENSE) for the current terms and the terms that apply to earlier revisions.

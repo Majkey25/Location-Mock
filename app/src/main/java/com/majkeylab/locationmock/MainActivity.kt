@@ -36,8 +36,8 @@ class MainActivity : ComponentActivity() {
             var starting by rememberSaveable { mutableStateOf(false) }
             var stopping by remember { mutableStateOf(MockLocationService.isStopping) }
             var serviceError by remember { mutableStateOf(preferences.getString(MockLocationService.KEY_ERROR, null)) }
-            var actionError by remember { mutableStateOf<String?>(null) }
-            var mockAppAllowed by remember { mutableStateOf(isMockLocationApp()) }
+            var actionError by remember { mutableStateOf<Int?>(null) }
+            var setup by remember { mutableStateOf(readSetup()) }
             var pendingLatitude by rememberSaveable { mutableStateOf<Double?>(null) }
             var pendingLongitude by rememberSaveable { mutableStateOf<Double?>(null) }
 
@@ -52,10 +52,8 @@ class MainActivity : ComponentActivity() {
                 ActivityResultContracts.RequestMultiplePermissions(),
             ) { grants ->
                 val locationGranted = grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true ||
-                    ContextCompat.checkSelfPermission(
-                        this,
-                        Manifest.permission.ACCESS_COARSE_LOCATION,
-                    ) == PackageManager.PERMISSION_GRANTED
+                    hasLocationPermission()
+                setup = setup.copy(locationGranted = locationGranted)
                 if (locationGranted) {
                     val latitude = pendingLatitude
                     val longitude = pendingLongitude
@@ -63,7 +61,7 @@ class MainActivity : ComponentActivity() {
                         start(Coordinates.of(latitude, longitude))
                     }
                 } else {
-                    actionError = getString(R.string.error_location_permission)
+                    actionError = R.string.error_location_permission
                 }
                 pendingLatitude = null
                 pendingLongitude = null
@@ -72,11 +70,8 @@ class MainActivity : ComponentActivity() {
             DisposableEffect(lifecycle) {
                 val observer = LifecycleEventObserver { _, event ->
                     if (event == Lifecycle.Event.ON_RESUME) {
-                        val allowed = isMockLocationApp()
-                        mockAppAllowed = allowed
-                        if (allowed && actionError == getString(R.string.error_select_mock_app)) {
-                            actionError = null
-                        }
+                        setup = readSetup()
+                        actionError = setup.unresolvedError(actionError)
                     }
                 }
                 lifecycle.addObserver(observer)
@@ -104,20 +99,15 @@ class MainActivity : ComponentActivity() {
                     active = active,
                     starting = starting,
                     stopping = stopping,
-                    mockAppAllowed = mockAppAllowed,
-                    serviceError = actionError ?: serviceError,
+                    setup = setup,
+                    serviceError = actionError?.let(::getString) ?: serviceError,
                     onStart = { coordinates ->
-                        if (!mockAppAllowed) {
-                            actionError = getString(R.string.error_select_mock_app)
+                        if (!setup.mockAppAllowed) {
+                            actionError = R.string.error_select_mock_app
                             openDeveloperOptions()
                         } else {
                             val permissions = buildList {
-                                if (
-                                    ContextCompat.checkSelfPermission(
-                                        this@MainActivity,
-                                        Manifest.permission.ACCESS_COARSE_LOCATION,
-                                    ) != PackageManager.PERMISSION_GRANTED
-                                ) {
+                                if (!hasLocationPermission()) {
                                     add(Manifest.permission.ACCESS_COARSE_LOCATION)
                                 }
                                 if (
@@ -150,6 +140,13 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    private fun readSetup() = LocationSetup(isMockLocationApp(), hasLocationPermission())
+
+    private fun hasLocationPermission(): Boolean = ContextCompat.checkSelfPermission(
+        this,
+        Manifest.permission.ACCESS_COARSE_LOCATION,
+    ) == PackageManager.PERMISSION_GRANTED
 
     private fun isMockLocationApp(): Boolean = runCatching {
         getSystemService(AppOpsManager::class.java).checkOpNoThrow(
