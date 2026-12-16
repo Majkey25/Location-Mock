@@ -32,6 +32,22 @@ Android marks injected coordinates as mock. Apps and websites can detect this. G
 
 Address search results come from Android's device geocoding service and may be unavailable or inaccurate. Search queries are not sent to a maintainer server or stored as history.
 
+## When a place search returns nothing
+
+Try a preset or enter coordinates directly. Both paths let you test location updates even when the device geocoder is unavailable.
+
+```mermaid
+flowchart TD
+    Address["Place name"] --> Geo["Android geocoder"]
+    Geo --> Choice["Select a result"]
+    Choice --> Point["Latitude and longitude"]
+    Manual["Preset or manual entry"] --> Point
+    Point --> Start["Start mock location"]
+    Start --> Service["Foreground location service"]
+```
+
+Check [address search](app/src/main/java/com/majkeylab/locationmock/AddressSearch.kt) for missing results. If the coordinates are correct but updates fail, check the selected mock location app in Developer options. The optional VPN has a separate connection state.
+
 ## Private network
 
 The GitHub APK embeds the official open-source WireGuard tunnel client. Import one configuration from a WireGuard server you trust, accept Android's VPN prompt, then connect and disconnect inside Location Mock.
