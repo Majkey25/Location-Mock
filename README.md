@@ -81,4 +81,6 @@ The original `v1.0.0` GitHub APK used the Play package ID. Uninstall that sidelo
 
 ## License
 
-Official releases are free to use. See [LICENSE](LICENSE) for the current terms and the terms that apply to earlier revisions.
+Original source code is available under the [MIT License](LICENSE). Third-party components retain their own terms. See [third-party notices](THIRD_PARTY_NOTICES.md).
+
+[Earlier copies](https://github.com/Majkey25/Location-Mock/tree/ede4f1d46bbe6d74bdee5e1f987010cfc1317c6b) distributed under the [Apache License 2.0](LICENSES/Apache-2.0.txt) retain that grant.
