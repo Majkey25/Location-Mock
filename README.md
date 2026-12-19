@@ -79,6 +79,10 @@ Google Play re-signs its APKs. The separate GitHub package avoids signature conf
 
 The original `v1.0.0` GitHub APK used the Play package ID. Uninstall that sideload before installing Google Play. The corrected GitHub package is a separate fresh install and does not migrate saved coordinates or settings from `v1.0.0`.
 
+## Contributing
+
+Anyone can contribute. See [Contributing](CONTRIBUTING.md) for the fork-and-PR process and how to check your change.
+
 ## License
 
 Original source code is available under the [MIT License](LICENSE). Third-party components retain their own terms. See [third-party notices](THIRD_PARTY_NOTICES.md).
