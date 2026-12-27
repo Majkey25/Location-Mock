@@ -3,7 +3,7 @@
 Minimal Android mock-location control. Free, local, and without ads or tracking.
 
 [![Android CI](https://github.com/Majkey25/Location-Mock/actions/workflows/android.yml/badge.svg)](https://github.com/Majkey25/Location-Mock/actions/workflows/android.yml)
-[![Release](https://img.shields.io/github/v/release/Majkey25/Location-Mock?include_prereleases&sort=semver)](https://github.com/Majkey25/Location-Mock/releases/tag/v1.0.1-rc.1)
+[![Release](https://img.shields.io/github/v/release/Majkey25/Location-Mock)](https://github.com/Majkey25/Location-Mock/releases/latest)
 
 ![Location Mock banner](docs/play-store/assets/github-social-preview.png)
 
