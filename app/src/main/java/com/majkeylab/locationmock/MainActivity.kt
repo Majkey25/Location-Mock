@@ -31,9 +31,7 @@ class MainActivity : ComponentActivity() {
                 getSharedPreferences(MockLocationService.PREFERENCES, MODE_PRIVATE)
             }
             val addressSearchRepository = remember { AddressSearchRepository(this) }
-            var active by remember { mutableStateOf(MockLocationService.isRunning) }
-            var starting by rememberSaveable { mutableStateOf(false) }
-            var stopping by remember { mutableStateOf(MockLocationService.isStopping) }
+            var phase by remember { mutableStateOf(MockLocationService.phase) }
             var serviceError by remember { mutableStateOf(preferences.getString(MockLocationService.KEY_ERROR, null)) }
             var actionError by remember { mutableStateOf<Int?>(null) }
             var setup by remember { mutableStateOf(readSetup()) }
@@ -43,8 +41,8 @@ class MainActivity : ComponentActivity() {
             fun start(coordinates: Coordinates) {
                 actionError = null
                 serviceError = null
-                starting = true
                 MockLocationService.start(this, coordinates)
+                phase = MockLocationService.phase
             }
 
             val permissionLauncher = rememberLauncherForActivityResult(
@@ -78,13 +76,9 @@ class MainActivity : ComponentActivity() {
             }
 
             LaunchedEffect(preferences) {
-                lifecycle.refreshWhileVisible(startupPending = { starting }) {
-                    active = MockLocationService.isRunning
-                    stopping = MockLocationService.isStopping
-                    val latestError = preferences.getString(MockLocationService.KEY_ERROR, null)
-                    serviceError = latestError
-                    if (stopping) starting = false
-                    if (active || latestError != null) starting = false
+                lifecycle.refreshWhileVisible {
+                    phase = MockLocationService.phase
+                    serviceError = preferences.getString(MockLocationService.KEY_ERROR, null)
                 }
             }
 
@@ -94,9 +88,9 @@ class MainActivity : ComponentActivity() {
                         ?: "50.0755",
                     initialLongitude = preferences.getString(MockLocationService.KEY_LONGITUDE, "14.4378")
                         ?: "14.4378",
-                    active = active,
-                    starting = starting,
-                    stopping = stopping,
+                    active = phase == MockPhase.ACTIVE,
+                    starting = phase == MockPhase.STARTING,
+                    stopping = phase == MockPhase.STOPPING,
                     setup = setup,
                     serviceError = actionError?.let(::getString) ?: serviceError,
                     onStart = { coordinates ->
@@ -128,9 +122,8 @@ class MainActivity : ComponentActivity() {
                         }
                     },
                     onStop = {
-                        starting = false
-                        stopping = true
                         MockLocationService.stop(this)
+                        phase = MockLocationService.phase
                     },
                     onAddressSearch = addressSearchRepository::search,
                     onOpenDeveloperOptions = ::openDeveloperOptions,

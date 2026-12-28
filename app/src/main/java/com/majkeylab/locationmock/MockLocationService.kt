@@ -21,6 +21,8 @@ import androidx.core.content.edit
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
 
+internal enum class MockPhase { IDLE, STARTING, ACTIVE, STOPPING }
+
 class MockLocationService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var locationClient: FusedLocationProviderClient
@@ -89,8 +91,7 @@ class MockLocationService : Service() {
         generation++
         handler.removeCallbacksAndMessages(null)
         coordinates = null
-        isRunning = false
-        isStopping = false
+        phase = MockPhase.IDLE
         if (!stopping) {
             try {
                 locationClient.setMockMode(false)
@@ -153,14 +154,13 @@ class MockLocationService : Service() {
     private fun stopMocking(error: String?) {
         if (stopping) return
         stopping = true
-        isStopping = true
+        phase = MockPhase.STOPPING
         val stopGeneration = ++generation
         handler.removeCallbacksAndMessages(null)
         coordinates = null
 
         val finish = finish@{
             if (stopGeneration != generation) return@finish
-            isStopping = false
             setState(active = false, error = error)
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
@@ -173,7 +173,7 @@ class MockLocationService : Service() {
     }
 
     private fun setState(active: Boolean, error: String?) {
-        isRunning = active
+        phase = if (active) MockPhase.ACTIVE else MockPhase.IDLE
         getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit {
             putString(KEY_ERROR, error)
         }
@@ -230,12 +230,9 @@ class MockLocationService : Service() {
         const val KEY_LATITUDE = "latitude"
         const val KEY_LONGITUDE = "longitude"
 
+        // The screen can miss an entire start and stop while hidden. Keep the latest phase here.
         @Volatile
-        var isRunning: Boolean = false
-            private set
-
-        @Volatile
-        var isStopping: Boolean = false
+        internal var phase = MockPhase.IDLE
             private set
 
         private const val EXTRA_LATITUDE = "latitude"
@@ -251,22 +248,27 @@ class MockLocationService : Service() {
                 putString(KEY_LONGITUDE, coordinates.longitude.toString())
                 putString(KEY_ERROR, null)
             }
-            ContextCompat.startForegroundService(
-                context,
-                Intent(context, MockLocationService::class.java)
-                    .putExtra(EXTRA_LATITUDE, coordinates.latitude)
-                    .putExtra(EXTRA_LONGITUDE, coordinates.longitude),
-            )
+            val intent = Intent(context, MockLocationService::class.java)
+                .putExtra(EXTRA_LATITUDE, coordinates.latitude)
+                .putExtra(EXTRA_LONGITUDE, coordinates.longitude)
+            request(MockPhase.STARTING) { ContextCompat.startForegroundService(context, intent) }
         }
 
         fun stop(context: Context) {
-            isStopping = true
-            try {
+            request(MockPhase.STOPPING) {
                 context.startService(
                     Intent(context, MockLocationService::class.java).setAction(ACTION_STOP),
                 )
+            }
+        }
+
+        private inline fun request(pending: MockPhase, send: () -> Unit) {
+            val previous = phase
+            phase = pending
+            try {
+                send()
             } catch (cause: RuntimeException) {
-                isStopping = false
+                phase = previous
                 throw cause
             }
         }
