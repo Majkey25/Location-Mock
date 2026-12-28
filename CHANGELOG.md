@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.0-rc.6 - 2026-12-28
+
+- Pause screen status checks when the app is hidden. Location updates and active VPN connections continue as before.
+
 ## 1.1.0-rc.5 - 2026-12-12
 
 - Refresh location permission guidance when you return from Settings.
