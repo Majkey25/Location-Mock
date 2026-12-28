@@ -28,8 +28,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -98,12 +98,12 @@ fun VpnFeatureSection() {
         }
     }
 
-    LaunchedEffect(controller) {
-        while (true) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(controller, lifecycle) {
+        lifecycle.refreshWhileVisible {
             state = controller.state
             hasConfiguration = controller.hasConfiguration
             controllerError = controller.error
-            delay(STATE_REFRESH_MILLIS)
         }
     }
 
@@ -205,4 +205,3 @@ fun VpnFeatureSection() {
 
 private const val VPN_UI_PREFERENCES = "vpn_ui"
 private const val KEY_DISCLOSURE_ACCEPTED = "disclosure_accepted"
-private const val STATE_REFRESH_MILLIS = 500L

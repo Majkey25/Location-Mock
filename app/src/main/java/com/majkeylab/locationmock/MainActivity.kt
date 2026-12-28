@@ -22,7 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -79,14 +78,13 @@ class MainActivity : ComponentActivity() {
             }
 
             LaunchedEffect(preferences) {
-                while (true) {
+                lifecycle.refreshWhileVisible(startupPending = { starting }) {
                     active = MockLocationService.isRunning
                     stopping = MockLocationService.isStopping
                     val latestError = preferences.getString(MockLocationService.KEY_ERROR, null)
                     serviceError = latestError
                     if (stopping) starting = false
                     if (active || latestError != null) starting = false
-                    delay(500)
                 }
             }
 
