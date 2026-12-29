@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.0-rc.7 - 2026-12-29
+
+- Build both Android variants with Android Gradle Plugin 9.5.3. The app features and permissions are unchanged.
+
 ## 1.1.0-rc.6 - 2026-12-28
 
 - Pause screen status checks when the app is hidden. Location updates and active VPN connections continue as before.
