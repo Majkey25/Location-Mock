@@ -1,5 +1,6 @@
 package com.majkeylab.locationmock
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -44,6 +45,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -51,11 +53,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
 
 private data class LocationPreset(
     val name: String,
@@ -63,6 +66,26 @@ private data class LocationPreset(
 )
 
 private enum class InfoDialog { SETUP, PRIVACY, ABOUT }
+
+data class LocationSetup(
+    val mockAppAllowed: Boolean,
+    val locationGranted: Boolean,
+) {
+    @get:StringRes
+    val help: Int
+        get() = when {
+            !mockAppAllowed -> R.string.inactive_help
+            !locationGranted -> R.string.location_permission_help
+            else -> R.string.ready_help
+        }
+
+    @StringRes
+    fun unresolvedError(@StringRes error: Int?): Int? = when {
+        mockAppAllowed && error == R.string.error_select_mock_app -> null
+        locationGranted && error == R.string.error_location_permission -> null
+        else -> error
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,7 +95,7 @@ fun LocationMockScreen(
     active: Boolean,
     starting: Boolean,
     stopping: Boolean,
-    mockAppAllowed: Boolean,
+    setup: LocationSetup,
     serviceError: String?,
     onStart: (Coordinates) -> Unit,
     onStop: () -> Unit,
@@ -81,17 +104,17 @@ fun LocationMockScreen(
 ) {
     var latitude by rememberSaveable { mutableStateOf(initialLatitude) }
     var longitude by rememberSaveable { mutableStateOf(initialLongitude) }
-    var addressQuery by rememberSaveable { mutableStateOf("") }
-    var addressResults by remember { mutableStateOf(emptyList<AddressSearchResult>()) }
-    var addressError by remember { mutableStateOf<String?>(null) }
-    var addressSearching by remember { mutableStateOf(false) }
+    val address = rememberSaveable(
+        saver = Saver(save = { it.query }, restore = ::AddressSearchState),
+    ) { AddressSearchState("") }
     var inputError by remember { mutableStateOf<String?>(null) }
     var menuOpen by remember { mutableStateOf(false) }
     var dialog by remember { mutableStateOf<InfoDialog?>(null) }
     val scope = rememberCoroutineScope()
     val noAddressResults = stringResource(R.string.address_no_results)
     val addressSearchFailed = stringResource(R.string.address_search_failed)
-    val inputEnabled = !active && !starting && !stopping && !addressSearching
+    val addressEnabled = !active && !starting && !stopping
+    val inputEnabled = addressEnabled && !address.searching
 
     Scaffold(
         topBar = {
@@ -143,7 +166,7 @@ fun LocationMockScreen(
                     active = active,
                     starting = starting,
                     stopping = stopping,
-                    mockAppAllowed = mockAppAllowed,
+                    mockAppAllowed = setup.mockAppAllowed,
                 )
                 Spacer(Modifier.height(28.dp))
                 Text(
@@ -158,39 +181,22 @@ fun LocationMockScreen(
                 )
                 Spacer(Modifier.height(16.dp))
                 OutlinedTextField(
-                    value = addressQuery,
-                    onValueChange = {
-                        addressQuery = it
-                        addressError = null
-                    },
+                    value = address.query,
+                    onValueChange = address::edit,
                     label = { Text(stringResource(R.string.address_search_label)) },
                     singleLine = true,
-                    enabled = inputEnabled,
+                    enabled = addressEnabled,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(10.dp))
                 OutlinedButton(
                     onClick = {
-                        addressSearching = true
-                        addressError = null
-                        addressResults = emptyList()
-                        scope.launch {
-                            try {
-                                addressResults = onAddressSearch(addressQuery)
-                                if (addressResults.isEmpty()) addressError = noAddressResults
-                            } catch (cause: CancellationException) {
-                                throw cause
-                            } catch (cause: Exception) {
-                                addressError = cause.message ?: addressSearchFailed
-                            } finally {
-                                addressSearching = false
-                            }
-                        }
+                        address.search(scope, noAddressResults, addressSearchFailed, onAddressSearch)
                     },
                     enabled = inputEnabled,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    if (addressSearching) {
+                    if (address.searching) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(20.dp),
                             strokeWidth = 2.dp,
@@ -199,7 +205,7 @@ fun LocationMockScreen(
                     }
                     Text(
                         stringResource(
-                            if (addressSearching) R.string.address_searching else R.string.address_search_action,
+                            if (address.searching) R.string.address_searching else R.string.address_search_action,
                         ),
                     )
                 }
@@ -209,17 +215,16 @@ fun LocationMockScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                addressError?.let {
+                address.error?.let {
                     Spacer(Modifier.height(8.dp))
                     Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
                 }
-                addressResults.forEach { result ->
+                address.results.forEach { result ->
                     TextButton(
                         onClick = {
-                            latitude = result.coordinates.latitude.toString()
-                            longitude = result.coordinates.longitude.toString()
-                            addressResults = emptyList()
-                            addressError = null
+                            val coordinates = address.select(result) ?: return@TextButton
+                            latitude = coordinates.latitude.toString()
+                            longitude = coordinates.longitude.toString()
                             inputError = null
                         },
                         enabled = inputEnabled,
@@ -264,7 +269,12 @@ fun LocationMockScreen(
                 })
                 (inputError ?: serviceError)?.let {
                     Spacer(Modifier.height(12.dp))
-                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        it,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
                 }
                 Spacer(Modifier.height(20.dp))
                 Button(
@@ -297,8 +307,7 @@ fun LocationMockScreen(
                             stopping -> R.string.stopping_help
                             active -> R.string.active_help
                             starting -> R.string.starting_help
-                            !mockAppAllowed -> R.string.inactive_help
-                            else -> R.string.ready_help
+                            else -> setup.help
                         },
                     ),
                     style = MaterialTheme.typography.bodySmall,
@@ -405,16 +414,16 @@ private fun InfoDialog(
         InfoDialog.ABOUT -> R.string.about_title
     }
     val body = when (selected) {
-        InfoDialog.SETUP -> R.string.setup_body
-        InfoDialog.PRIVACY -> R.string.privacy_body
-        InfoDialog.ABOUT -> R.string.about_body
+        InfoDialog.SETUP -> stringResource(R.string.setup_body)
+        InfoDialog.PRIVACY -> stringResource(R.string.privacy_body)
+        InfoDialog.ABOUT -> stringResource(R.string.about_body, BuildConfig.VERSION_NAME)
     }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(stringResource(body))
+                Text(body)
                 if (selected != InfoDialog.SETUP) {
                     TextButton(onClick = {
                         val page = if (selected == InfoDialog.PRIVACY) "privacy.html" else "terms.html"
